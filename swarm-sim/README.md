@@ -34,11 +34,28 @@ swarm-sim/
 │   ├── model.py          # Core model, pathfinding, heuristics
 │   ├── agents.py         # RoverAgent state machine
 │   └── metrics.py        # Performance metrics tracking
+├── api/
+│   ├── __init__.py
+│   ├── main.py           # FastAPI application
+│   ├── schemas.py        # Pydantic request/response models
+│   └── README.md         # Full API documentation
+├── frontend/
+│   ├── index.html        # Web visualization (standalone)
+│   ├── index2.html       # Web visualization (modular)
+│   ├── app.js            # Frontend application logic
+│   ├── styles.css        # Styling
+│   └── README.md         # Frontend documentation
+├── example.py            # Simulation examples
+├── api_example.py        # API client examples
 ├── requirements.txt
-└── README.md
+├── README.md
+├── QUICKSTART.md
+└── API_QUICKSTART.md
 ```
 
 ## Quick Start
+
+### Option 1: Direct Python Usage
 
 ### Basic Usage
 
@@ -126,6 +143,77 @@ for heuristic_name, metrics in results.items():
           f"Trapped: {metrics['trapped_cell_count']:3} | "
           f"Recoveries: {metrics['recovery_events']:4}")
 ```
+
+### Option 2: REST API
+
+Control simulations remotely via HTTP API:
+
+```bash
+# Start API server
+uvicorn api.main:app --reload
+
+# Visit interactive docs at http://localhost:8000/docs
+```
+
+#### Create and Run Simulation via API
+
+```python
+import requests
+
+BASE_URL = "http://localhost:8000"
+
+# Create simulation
+response = requests.post(f"{BASE_URL}/simulations", json={
+    "n_rovers": 5,
+    "heuristic": "nearest",
+    "structure": [[45, 45], [45, 46], [46, 45], [46, 46]],
+    "random_seed": 42
+})
+sim_id = response.json()["id"]
+
+# Run to completion
+response = requests.post(f"{BASE_URL}/simulations/{sim_id}/run",
+                        json={"max_ticks": 5000})
+result = response.json()
+
+# Get metrics
+metrics = requests.get(f"{BASE_URL}/simulations/{sim_id}/metrics").json()
+print(f"Completed in {metrics['completion_time']} ticks")
+```
+
+**Quick Links:**
+- 📖 [API Quick Start](API_QUICKSTART.md)
+- 📚 [Full API Documentation](api/README.md)
+- 🐍 [Python Client Examples](api_example.py)
+- 🌐 [Interactive Docs](http://localhost:8000/docs) (when server is running)
+
+### Option 3: Web Visualization
+
+Use the interactive web interface for real-time visualization:
+
+```bash
+# 1. Start API server
+uvicorn api.main:app --reload
+
+# 2. Open frontend in browser
+open frontend/index.html
+# Or use a local server for the modular version:
+# python3 -m http.server 8080 -d frontend
+```
+
+**Features:**
+- 🎨 Real-time grid visualization with color-coded cells
+- 🤖 Live rover tracking with state indicators
+- 📊 Real-time metrics dashboard
+- 🎮 Interactive controls (step, run, pause)
+- 🖌️ Custom structure painting on grid
+- 📈 Multiple heuristic comparison
+
+**Screenshots & Guide:**
+- 📖 [Frontend Documentation](frontend/README.md)
+- 🎯 Visual interface at http://localhost:8080/index.html
+
+![Grid shows rovers (red dots) building structure (brown cells) from sources (gold)]
 
 ## Task Allocation Heuristics
 

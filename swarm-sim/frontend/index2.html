@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Swarm Robotics Visualization</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 Swarm Robotics Visualization</h1>
+            <p class="subtitle">Real-time visualization of autonomous rover construction</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Left Panel: Create Simulation -->
+            <div class="panel">
+                <h2>Create Simulation</h2>
+
+                <div id="message" style="display: none;"></div>
+
+                <div class="form-group">
+                    <label>Number of Rovers</label>
+                    <input type="number" id="nRovers" value="5" min="1" max="20">
+                </div>
+
+                <div class="form-group">
+                    <label>Heuristic</label>
+                    <select id="heuristic">
+                        <option value="nearest">H1: Nearest</option>
+                        <option value="distance_optimized">H2: Distance Optimized</option>
+                        <option value="least_contested">H3: Least Contested</option>
+                        <option value="completion_gradient">H4: Completion Gradient</option>
+                        <option value="random">H5: Random</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Structure Pattern</label>
+                    <select id="structurePattern" onchange="updateStructurePreview()">
+                        <option value="square">Square (5x5)</option>
+                        <option value="small-square">Small Square (3x3)</option>
+                        <option value="line">Horizontal Line (10 cells)</option>
+                        <option value="hollow">Hollow Square (7x7)</option>
+                        <option value="custom">Custom (paint on grid)</option>
+                    </select>
+                    <p class="help-text">Or click on grid to paint custom structure</p>
+                </div>
+
+                <div class="form-group">
+                    <label>Number of Sources</label>
+                    <input type="number" id="nSources" value="3" min="1" max="10">
+                </div>
+
+                <div class="form-group">
+                    <label>Grid Size</label>
+                    <input type="number" id="gridSize" value="100" min="20" max="100" step="10">
+                </div>
+
+                <div class="form-group">
+                    <label>Random Seed (optional)</label>
+                    <input type="number" id="randomSeed" placeholder="Leave empty for random">
+                </div>
+
+                <button onclick="createSimulation()">Create Simulation</button>
+                <button class="danger" onclick="clearStructure()">Clear Structure</button>
+
+                <h2 style="margin-top: 20px; font-size: 1.1em;">Legend</h2>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f0f0f0;"></div>
+                        <span>Open</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ffd700;"></div>
+                        <span>Source</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #4169e1;"></div>
+                        <span>Station</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ddd;"></div>
+                        <span>Unfinished</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ffb6c1;"></div>
+                        <span>Claimed</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #8b4513;"></div>
+                        <span>Sintered</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ff6b6b;"></div>
+                        <span>Trapped</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ff0000; border-radius: 50%;"></div>
+                        <span>Rover</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center: Visualization -->
+            <div class="canvas-container">
+                <h2 style="margin-bottom: 15px; color: #667eea;">Grid Visualization</h2>
+                <canvas id="canvas" width="700" height="700"></canvas>
+                <p class="help-text" style="margin-top: 10px;">
+                    Click cells to paint structure when in custom mode
+                </p>
+            </div>
+
+            <!-- Right Panel: Controls & Metrics -->
+            <div class="panel">
+                <h2>Simulation Control</h2>
+
+                <div id="statusDisplay" class="status idle">No Simulation</div>
+
+                <div class="controls">
+                    <button id="stepBtn" onclick="stepSimulation(10)" disabled>Step (10)</button>
+                    <button id="runBtn" class="secondary" onclick="toggleAutoRun()" disabled>▶ Run</button>
+                    <button id="fastStepBtn" onclick="stepSimulation(50)" disabled>Step (50)</button>
+                    <button id="resetBtn" class="danger" onclick="deleteSimulation()" disabled>Delete</button>
+                </div>
+
+                <h2 style="margin-top: 20px;">Metrics</h2>
+
+                <div class="metrics-grid">
+                    <div class="metric">
+                        <div class="metric-label">Tick</div>
+                        <div class="metric-value" id="metricTick">0</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Completed</div>
+                        <div class="metric-value" id="metricCompleted">0 / 0</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Active Rovers</div>
+                        <div class="metric-value" id="metricActive">0</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Waiting</div>
+                        <div class="metric-value" id="metricWaiting">0</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Trapped</div>
+                        <div class="metric-value" id="metricTrapped">0</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Recoveries</div>
+                        <div class="metric-value" id="metricRecoveries">0</div>
+                    </div>
+                </div>
+
+                <h2>Rovers</h2>
+                <div id="roverList" class="rover-list">
+                    <p class="help-text">No rovers yet</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
